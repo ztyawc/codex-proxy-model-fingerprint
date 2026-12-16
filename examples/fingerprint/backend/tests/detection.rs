@@ -75,7 +75,9 @@ fn only_accept_complete_text_without_reasoning() {
 #[test]
 fn insufficient_samples_never_get_confidence() {
     let detector = detection::load().unwrap();
-    assert!(detector.built_at().starts_with("2026-12-14"));
+    let reference: serde_json::Value =
+        serde_json::from_str(include_str!("../../reference.json")).unwrap();
+    assert_eq!(detector.built_at(), reference["built_at"].as_str().unwrap());
     let mut samples = vec![
         Output {
             text: "sorry".into(),

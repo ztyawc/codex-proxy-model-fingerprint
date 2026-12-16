@@ -22,3 +22,6 @@ Thumbs.db
 *.swp
 *.swo
 *~
+__pycache__/
+/upstream.patch
+/release-notes.md
