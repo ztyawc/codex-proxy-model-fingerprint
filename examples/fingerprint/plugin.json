@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 2,
+  "name": "model-fingerprint",
+  "displayName": "模型指纹检测",
+  "publisher": "ztyawc",
+  "version": "0.2.0",
+  "description": "对指定账号和模型并发采集三份样本，使用内置的 Dubias 参考库在本机比对指纹",
+  "license": "Apache-2.0",
+  "engines": { "codex-proxy-rs": "=3.65.0" },
+  "main": "bin/plugin",
+  "runtime": "trustedProcess",
+  "contributes": { "management": { "version": 2 } },
+  "configurationSchema": {
+    "type": "object",
+    "properties": {
+      "parallelism": {
+        "type": "integer",
+        "title": "采样并发数",
+        "description": "每轮共 3 次采样。默认并发 3，限流时可降为 2 或 1。",
+        "minimum": 1,
+        "maximum": 3,
+        "default": 3
+      }
+    },
+    "additionalProperties": false
+  }
+}

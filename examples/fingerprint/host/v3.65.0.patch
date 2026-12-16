@@ -1,0 +1,246 @@
+diff --git a/frontend/src/i18n/locales/en/accounts.json b/frontend/src/i18n/locales/en/accounts.json
+index 246f809..eb6c723 100644
+--- a/frontend/src/i18n/locales/en/accounts.json
++++ b/frontend/src/i18n/locales/en/accounts.json
+@@ -222,6 +222,35 @@
+       }
+     },
+     "account": "Account",
++    "fingerprint": {
++      "title": "Fingerprint",
++      "description": "Three requests will use this account and count against the selected key. Fingerprints are compared locally.",
++      "key": "Billing key",
++      "chooseKey": "Select a client key",
++      "noKeys": "Enable a client key with access to this account.",
++      "noModels": "No models available. Refresh the catalog or check account restrictions.",
++      "disabled": "Enable scheduling for this account before testing.",
++      "start": "Start test",
++      "retry": "Test again",
++      "progress": "Sampling {step} of 3",
++      "stop": "Stop further samples",
++      "valid": "Valid samples {count} / 3",
++      "scored": "Closest matches",
++      "partial": "Partial ranking from limited samples",
++      "unscorable": "Insufficient samples to compare",
++      "not_model": "Replies did not match the requested format",
++      "scope": "Reference bank {date}. Probabilities are relative to the models in this bank and cannot verify model identity.",
++      "errors": {
++        "invalid": "Select the account and model again.",
++        "access": "Choose a key with access to this account and model.",
++        "expired": "The test expired or the target changed. Start a new test.",
++        "busy": "The service is busy. Try again later.",
++        "upstream": "Request failed. Check the account, model access and key budget.",
++        "timeout": "Sampling timed out or was cancelled.",
++        "incomplete": "No complete text response was received. The test stopped.",
++        "internal": "Fingerprint comparison failed. Check the plugin version."
++      }
++    },
+     "connectionTest": {
+       "duration": "Response time",
+       "title": "Test connection",
+diff --git a/frontend/src/i18n/locales/zh-Hans/accounts.json b/frontend/src/i18n/locales/zh-Hans/accounts.json
+index acc4b35..c2732ec 100644
+--- a/frontend/src/i18n/locales/zh-Hans/accounts.json
++++ b/frontend/src/i18n/locales/zh-Hans/accounts.json
+@@ -222,6 +222,35 @@
+       }
+     },
+     "account": "账号",
++    "fingerprint": {
++      "title": "检测指纹",
++      "description": "向当前账号发送 3 次模型请求，消耗所选密钥的额度。指纹比对在本机完成。",
++      "key": "计费密钥",
++      "chooseKey": "选择 Client Key",
++      "noKeys": "请先启用一个有权访问此账号的 Client Key。",
++      "noModels": "没有可选模型，请刷新上游模型或检查账号的模型限制。",
++      "disabled": "此账号已停用调度，启用后才能检测。",
++      "start": "开始检测",
++      "retry": "重新检测",
++      "progress": "正在采样 {step} / 3",
++      "stop": "停止后续采样",
++      "valid": "有效样本 {count} / 3",
++      "scored": "最接近的模型",
++      "partial": "样本不足，仅供参考",
++      "unscorable": "有效样本不足，无法比对",
++      "not_model": "回复不符合采样要求",
++      "scope": "参考库 {date} · 概率只反映库内候选模型的相对匹配程度，无法证明真实模型身份。",
++      "errors": {
++        "invalid": "检测参数无效，请重新选择账号和模型。",
++        "access": "该密钥无权使用此账号或模型，请换一个密钥。",
++        "expired": "检测已过期或目标已改变，请重新检测。",
++        "busy": "检测繁忙或并发已满，请稍后再试。",
++        "upstream": "请求失败，请检查账号状态、模型权限及密钥额度。",
++        "timeout": "采样超时或已取消。",
++        "incomplete": "未收到完整的文本回复，本次检测已停止。",
++        "internal": "指纹比对失败，请检查插件版本。"
++      }
++    },
+     "connectionTest": {
+       "duration": "响应耗时",
+       "title": "测试连接",
+diff --git a/frontend/src/i18n/locales/zh-Hant/accounts.json b/frontend/src/i18n/locales/zh-Hant/accounts.json
+index c9fcde2..08145d4 100644
+--- a/frontend/src/i18n/locales/zh-Hant/accounts.json
++++ b/frontend/src/i18n/locales/zh-Hant/accounts.json
+@@ -222,6 +222,35 @@
+       }
+     },
+     "account": "賬號",
++    "fingerprint": {
++      "title": "檢測指紋",
++      "description": "向目前帳號發送 3 次模型請求，消耗所選金鑰的額度。指紋比對在本機完成。",
++      "key": "計費金鑰",
++      "chooseKey": "選擇 Client Key",
++      "noKeys": "請先啟用一個有權存取此帳號的 Client Key。",
++      "noModels": "沒有可選模型，請重新整理上游模型或檢查帳號的模型限制。",
++      "disabled": "此帳號已停用排程，啟用後才能檢測。",
++      "start": "開始檢測",
++      "retry": "重新檢測",
++      "progress": "正在取樣 {step} / 3",
++      "stop": "停止後續取樣",
++      "valid": "有效樣本 {count} / 3",
++      "scored": "最接近的模型",
++      "partial": "樣本不足，僅供參考",
++      "unscorable": "有效樣本不足，無法比對",
++      "not_model": "回覆不符合取樣要求",
++      "scope": "參考庫 {date} · 機率只反映庫內候選模型的相對匹配程度，無法證明實際模型身分。",
++      "errors": {
++        "invalid": "檢測參數無效，請重新選擇帳號和模型。",
++        "access": "該金鑰無權使用此帳號或模型，請更換金鑰。",
++        "expired": "檢測已過期或目標已變更，請重新檢測。",
++        "busy": "檢測忙碌或並行已滿，請稍後再試。",
++        "upstream": "請求失敗，請檢查帳號狀態、模型權限及金鑰額度。",
++        "timeout": "取樣逾時或已取消。",
++        "incomplete": "未收到完整的文字回覆，本次檢測已停止。",
++        "internal": "指紋比對失敗，請檢查外掛版本。"
++      }
++    },
+     "connectionTest": {
+       "duration": "響應耗時",
+       "title": "測試連接",
+diff --git a/frontend/src/views/accounts/components/AccountTableActions.vue b/frontend/src/views/accounts/components/AccountTableActions.vue
+index c2f796b..b6a8206 100644
+--- a/frontend/src/views/accounts/components/AccountTableActions.vue
++++ b/frontend/src/views/accounts/components/AccountTableActions.vue
+@@ -1,15 +1,16 @@
+ <script setup lang="ts">
+ import type { Account } from '@/api'
+
+-import { ZIconButton, ZMenuItem } from '@codex-proxy/ui'
++import { ZButton, ZIconButton, ZMenuItem } from '@codex-proxy/ui'
+
+-import { Download, KeyRound, Pencil, Power, RefreshCw, RotateCcw, Trash2, Wifi } from '@lucide/vue'
++import { Download, Fingerprint, KeyRound, Pencil, Power, RefreshCw, RotateCcw, Trash2, Wifi } from '@lucide/vue'
+
+ import { useI18n } from 'vue-i18n'
+ import RowActionMenu from '@/components/RowActionMenu.vue'
+
+ defineProps<{
+   account: Account
++  fingerprintEnabled: boolean
+   deleting: boolean
+   downloadingCatalog: boolean
+   recovering: boolean
+@@ -23,6 +24,7 @@ const emit = defineEmits<{
+   delete: [account: Account]
+   recover: [accountId: string]
+   test: [account: Account]
++  fingerprint: [account: Account]
+   refresh: [accountId: string]
+   reauthorize: [account: Account]
+   downloadModelCatalog: [account: Account]
+@@ -117,5 +119,17 @@ const { t } = useI18n({ useScope: 'global' })
+         {{ t('accounts.actions.restoreState') }}
+       </ZMenuItem>
+     </RowActionMenu>
++    <ZButton
++      v-if="fingerprintEnabled"
++      type="primary"
++      variant="text"
++      size="small"
++      class="shrink-0 gap-1! px-1.5!"
++      :aria-label="t('accounts.fingerprint.title')"
++      @click.stop="emit('fingerprint', account)"
++    >
++      <Fingerprint class="size-4" />
++      <span class="@max-md/table:hidden">{{ t('accounts.fingerprint.title') }}</span>
++    </ZButton>
+   </div>
+ </template>
+diff --git a/frontend/src/views/accounts/index.vue b/frontend/src/views/accounts/index.vue
+index 4ef250a..22f8503 100644
+--- a/frontend/src/views/accounts/index.vue
++++ b/frontend/src/views/accounts/index.vue
+@@ -7,11 +7,13 @@ import { CalendarClock, ChevronDown } from '@lucide/vue'
+ import { useElementSize } from '@vueuse/core'
+ import { computed, shallowRef, useTemplateRef } from 'vue'
+ import { useI18n } from 'vue-i18n'
++import { fingerprintRoute } from '@/api/modules/accounts/fingerprint'
+ import AccountPlanBadge from '@/components/account-plan-badge/index.vue'
+ import AccountGroupMarks from '@/components/AccountGroupMarks.vue'
+ import LastUsedAtCell from '@/components/LastUsedAtCell.vue'
+ import ProviderIconGroup from '@/components/ProviderIconGroup.vue'
+ import { useAccountGroupCatalog } from '@/composables/useAccountGroupCatalog'
++import { usePluginViewsStore } from '@/stores/modules/plugin-views'
+ import { accountIdentityLabel } from '@/utils/accountIdentity'
+ import AccountConcurrencyModal from './components/account-concurrency-modal/index.vue'
+ import AccountConnectionTestModal from './components/account-connection-test-modal/index.vue'
+@@ -24,6 +26,7 @@ import AccountStatusBadge from './components/account-status-badge/index.vue'
+ import AccountBatchEditModal from './components/AccountBatchEditModal.vue'
+ import AccountEditModal from './components/AccountEditModal.vue'
+ import AccountFilters from './components/AccountFilters.vue'
++import AccountFingerprintModal from './components/AccountFingerprintModal.vue'
+ import AccountIdentityCell from './components/AccountIdentityCell.vue'
+ import AccountOverviewCards from './components/AccountOverviewCards.vue'
+ import AccountTableActions from './components/AccountTableActions.vue'
+@@ -45,6 +48,14 @@ function openConcurrency(account: Account) {
+ }
+
+ const createModal = useTemplateRef('createModal')
++const fingerprint = useTemplateRef('fingerprint')
++const pluginViews = usePluginViewsStore()
++const fingerprintTarget = computed(() => {
++  const plugins = pluginViews.views.filter(view => view.routes.some(route => route.method === 'POST' && route.path === fingerprintRoute))
++  return plugins.length === 1
++    ? plugins[0]?.target
++    : undefined
++})
+ const connectionTest = useTemplateRef('connectionTest')
+ const editingAccount = shallowRef<Account>()
+ const batchAccounts = shallowRef<Account[]>()
+@@ -59,6 +70,11 @@ const tableColumns = computed(() => {
+   const widths: Record<string, number> = tableWidth.value < 448
+     ? { expander: 32, selection: 32, actions: 104 }
+     : {}
++  if (fingerprintTarget.value) {
++    widths.actions = tableWidth.value < 448
++      ? 134
++      : 220
++  }
+   let available = tableWidth.value
+   for (const column of columns) {
+     if (column.sticky)
+@@ -319,6 +335,7 @@ const {
+             <template #actions="{ row }">
+               <AccountTableActions
+                 :account="row"
++                :fingerprint-enabled="!!fingerprintTarget"
+                 :deleting="deletingAccount"
+                 :downloading-catalog="downloadingCatalogAccountIds.has(row.id)"
+                 :recovering="recoveringAccountIds.has(row.id)"
+@@ -332,6 +349,7 @@ const {
+                 @refresh="handleRefresh"
+                 @reauthorize="createModal?.reauthorize($event)"
+                 @test="connectionTest?.open($event)"
++                @fingerprint="fingerprint?.open($event)"
+                 @toggle-scheduling="handleToggleScheduling"
+               />
+             </template>
+@@ -362,6 +380,7 @@ const {
+     <AccountSchedule v-if="showSchedule" v-model="showSchedule" @saved="refreshAccountsSilently" />
+     <AccountConcurrencyModal v-model="showConcurrency" :account="concurrencyAccount" />
+
++    <AccountFingerprintModal v-if="fingerprintTarget" ref="fingerprint" :target="fingerprintTarget" @refreshed="refreshAccountsSilently" />
+     <AccountConnectionTestModal ref="connectionTest" @completed="refreshAccountsSilently" />
+
+     <AccountImportTasks

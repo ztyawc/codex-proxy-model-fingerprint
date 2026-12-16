@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# 构建单个平台的指纹插件和与宿主版本一致的管理端
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+root=$PWD
+plugin="$root/examples/fingerprint"
+build=$(mktemp -d)
+trap 'rm -rf -- "$build"' EXIT
+target=${1:-$(rustc -vV | awk '/^host: / {print $2}')}
+case "$target" in
+  aarch64-unknown-linux-gnu) arch=arm64 ;;
+  x86_64-unknown-linux-gnu) arch=amd64 ;;
+  *) echo "支持的目标为 aarch64-unknown-linux-gnu 和 x86_64-unknown-linux-gnu" >&2; exit 1 ;;
+esac
+revision=11fe2359ebc75bc03c1ff7227e5ef9c3146d6a29
+repo=${CPR_SOURCE:-"$build/cpr"}
+if [[ -z ${CPR_SOURCE:-} ]]; then
+  git clone --depth 1 --branch v3.65.0 https://github.com/zyycn/codex-proxy-rs.git "$repo"
+fi
+# 仅取指定提交，忽略现有工作区的本地改动
+git -C "$repo" archive "$revision" frontend | tar -x -C "$build"
+git -C "$build" apply "$plugin/host/v3.65.0.patch"
+cp -R "$plugin/host/src/." "$build/frontend/src/"
+pnpm --dir "$build/frontend" install --frozen-lockfile
+CPR_WEB_BASE_PATH=/ pnpm --dir "$build/frontend" build
+
+cli=${PLUGIN_CLI:-cpr-plugin}
+if ! command -v "$cli" >/dev/null; then
+  git -C "$repo" archive "$revision" backend release | tar -x -C "$build"
+  cargo build --manifest-path "$build/backend/Cargo.toml" --locked \
+    --target-dir "$build/cli" -p codex-proxy-plugin-cli
+  cli="$build/cli/debug/cpr-plugin"
+fi
+args=(--release --locked --manifest-path "$plugin/backend/Cargo.toml" --target-dir "$plugin/backend/target")
+if [[ ${USE_ZIG:-0} == 1 ]]; then
+  cargo zigbuild "${args[@]}" --target "$target.2.36"
+else
+  cargo build "${args[@]}" --target "$target"
+fi
+mkdir -p dist
+"$cli" package --manifest "$plugin/plugin.json" --target "$target" \
+  --binary "$plugin/backend/target/$target/release/codex-proxy-model-fingerprint" --output-dir dist
+
+version=$(node -p 'require("./examples/fingerprint/plugin.json").version')
+package="ztyawc.model-fingerprint-$version-$target.tar.gz"
+web=fingerprint-web-3.65.0.tar.gz
+mv "$build/frontend/dist" "$build/fingerprint-web"
+cp "$plugin/deploy/compose.fingerprint.yaml" "$build/"
+chmod -R a+rX "$build/fingerprint-web"
+tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "dist/$web" -C "$build" fingerprint-web compose.fingerprint.yaml
+bundle="codex-proxy-3.65.0-fingerprint-$version-linux-$arch.zip"
+(
+  cd dist
+  sha256sum "$web" > "$web.sha256"
+  sha256sum -c "$package.sha256" "$web.sha256"
+  zip -qj "$build/$bundle" "$web" "$web.sha256" "$package" "$package.sha256" \
+    "$plugin/deploy/INSTALL.md" "$plugin/LICENSE-lmfpd-data" "$root/LICENSE"
+  mv "$build/$bundle" .
+  sha256sum "$bundle" | tee "$bundle.sha256"
+)
