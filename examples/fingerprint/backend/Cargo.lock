@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "codex-proxy-model-fingerprint"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "futures-util",
  "gateway-plugin-sdk",
@@ -398,9 +398,9 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "lmfpd"
-version = "0.2.2"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "264c73d9febad8fa7829501d30906d2ef8939631fb79e391b1d4a8457fff2282"
+checksum = "02865a5eac5e7397793b616b37189e11d1976c7b164d1a6d4d24c5ec1f783bec"
 dependencies = [
  "getrandom 0.4.4",
  "regex",
