@@ -3,7 +3,7 @@
   "name": "model-fingerprint",
   "displayName": "模型指纹检测",
   "publisher": "ztyawc",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "对指定账号和模型并发采集三份样本，使用内置的 Dubias 参考库在本机比对指纹",
   "license": "Apache-2.0",
   "engines": { "codex-proxy-rs": "=3.65.0" },
