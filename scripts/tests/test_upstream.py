@@ -66,3 +66,13 @@ class UpdateTests(unittest.TestCase):
             Path(str(path) + ".sha256").write_text(f"{digest}  {path.name}\n")
             with self.assertRaisesRegex(ValueError, "checksum"):
                 publish.check_assets("0.2.8", path.parent)
+
+    def test_account_panel_and_installer_target_the_plugin_host(self):
+        host = upstream.host_version()
+        folder = upstream.PLUGIN
+        self.assertTrue((folder / "host" / f"v{host}.patch").is_file())
+        compose = (folder / "deploy/compose.fingerprint.yaml").read_text()
+        self.assertIn(f"image: ghcr.io/zyycn/codex-proxy-rs:{host}\n", compose)
+        self.assertIn(f"source: ./fingerprint-web-{host}\n", compose)
+        installer = (folder / "deploy/install-web.sh").read_text()
+        self.assertIn(f"\nhost={host}\n", installer)

@@ -26,6 +26,15 @@ def command(*args):
     return subprocess.check_output(args, text=True, cwd=ROOT).strip()
 
 
+def host_version():
+    engine = json.loads(MANIFEST.read_text())["engines"]["codex-proxy-rs"]
+    if not engine.startswith("="):
+        raise ValueError("The account page patch needs an exact CPR version")
+    version = engine[1:]
+    reference.version_tuple(version)
+    return version
+
+
 def versions():
     plugin = json.loads(MANIFEST.read_text())["version"]
     cargo = tomllib.loads(CARGO.read_text())

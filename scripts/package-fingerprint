@@ -13,14 +13,15 @@ case "$target" in
   x86_64-unknown-linux-gnu) arch=amd64 ;;
   *) echo "支持的目标为 aarch64-unknown-linux-gnu 和 x86_64-unknown-linux-gnu" >&2; exit 1 ;;
 esac
-revision=11fe2359ebc75bc03c1ff7227e5ef9c3146d6a29
+host=$(python3 -c 'import sys;sys.path.insert(0, "scripts");from upstream import host_version;print(host_version())')
+revision=$(python3 -c 'import tomllib;print(tomllib.load(open("examples/fingerprint/backend/Cargo.toml","rb"))["dependencies"]["gateway-plugin-sdk"]["rev"])')
 repo=${CPR_SOURCE:-"$build/cpr"}
 if [[ -z ${CPR_SOURCE:-} ]]; then
-  git clone --depth 1 --branch v3.65.0 https://github.com/zyycn/codex-proxy-rs.git "$repo"
+  git clone --depth 1 --branch "v$host" https://github.com/zyycn/codex-proxy-rs.git "$repo"
 fi
 # 仅取指定提交，忽略现有工作区的本地改动
 git -C "$repo" archive "$revision" frontend | tar -x -C "$build"
-git -C "$build" apply "$plugin/host/v3.65.0.patch"
+git -C "$build" apply "$plugin/host/v$host.patch"
 cp -R "$plugin/host/src/." "$build/frontend/src/"
 pnpm --dir "$build/frontend" install --frozen-lockfile
 CPR_WEB_BASE_PATH=/ pnpm --dir "$build/frontend" build
@@ -44,18 +45,20 @@ mkdir -p dist
 
 version=$(node -p 'require("./examples/fingerprint/plugin.json").version')
 package="ztyawc.model-fingerprint-$version-$target.tar.gz"
-web=fingerprint-web-3.65.0.tar.gz
-mv "$build/frontend/dist" "$build/fingerprint-web"
-cp "$plugin/deploy/compose.fingerprint.yaml" "$build/"
-chmod -R a+rX "$build/fingerprint-web"
-tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "dist/$web" -C "$build" fingerprint-web compose.fingerprint.yaml
-bundle="codex-proxy-3.65.0-fingerprint-$version-linux-$arch.zip"
+webdir=fingerprint-web-$host
+overlay=compose.fingerprint-$host.yaml
+web=$webdir.tar.gz
+mv "$build/frontend/dist" "$build/$webdir"
+cp "$plugin/deploy/compose.fingerprint.yaml" "$build/$overlay"
+chmod -R a+rX "$build/$webdir"
+tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "dist/$web" -C "$build" "$webdir" "$overlay"
+bundle="codex-proxy-$host-fingerprint-$version-linux-$arch.zip"
 (
   cd dist
   sha256sum "$web" > "$web.sha256"
   sha256sum -c "$package.sha256" "$web.sha256"
   zip -qj "$build/$bundle" "$web" "$web.sha256" "$package" "$package.sha256" \
-    "$plugin/deploy/INSTALL.md" "$plugin/LICENSE-lmfpd-data" "$root/LICENSE"
+    "$plugin/deploy/INSTALL.md" "$plugin/deploy/install-web.sh" "$plugin/LICENSE-lmfpd-data" "$root/LICENSE"
   mv "$build/$bundle" .
   sha256sum "$bundle" | tee "$bundle.sha256"
 )

@@ -1,8 +1,8 @@
 diff --git a/frontend/src/i18n/locales/en/accounts.json b/frontend/src/i18n/locales/en/accounts.json
-index 246f809..eb6c723 100644
+index b966ed0..94ce054 100644
 --- a/frontend/src/i18n/locales/en/accounts.json
 +++ b/frontend/src/i18n/locales/en/accounts.json
-@@ -222,6 +222,35 @@
+@@ -221,6 +221,35 @@
        }
      },
      "account": "Account",
@@ -39,10 +39,10 @@ index 246f809..eb6c723 100644
        "duration": "Response time",
        "title": "Test connection",
 diff --git a/frontend/src/i18n/locales/zh-Hans/accounts.json b/frontend/src/i18n/locales/zh-Hans/accounts.json
-index acc4b35..c2732ec 100644
+index 3eb7d69..9623ac7 100644
 --- a/frontend/src/i18n/locales/zh-Hans/accounts.json
 +++ b/frontend/src/i18n/locales/zh-Hans/accounts.json
-@@ -222,6 +222,35 @@
+@@ -221,6 +221,35 @@
        }
      },
      "account": "账号",
@@ -79,10 +79,10 @@ index acc4b35..c2732ec 100644
        "duration": "响应耗时",
        "title": "测试连接",
 diff --git a/frontend/src/i18n/locales/zh-Hant/accounts.json b/frontend/src/i18n/locales/zh-Hant/accounts.json
-index c9fcde2..08145d4 100644
+index 7505803..04845e5 100644
 --- a/frontend/src/i18n/locales/zh-Hant/accounts.json
 +++ b/frontend/src/i18n/locales/zh-Hant/accounts.json
-@@ -222,6 +222,35 @@
+@@ -221,6 +221,35 @@
        }
      },
      "account": "賬號",
@@ -119,7 +119,7 @@ index c9fcde2..08145d4 100644
        "duration": "響應耗時",
        "title": "測試連接",
 diff --git a/frontend/src/views/accounts/components/AccountTableActions.vue b/frontend/src/views/accounts/components/AccountTableActions.vue
-index c2f796b..b6a8206 100644
+index 4f97320..1f190ea 100644
 --- a/frontend/src/views/accounts/components/AccountTableActions.vue
 +++ b/frontend/src/views/accounts/components/AccountTableActions.vue
 @@ -1,15 +1,16 @@
@@ -149,6 +149,15 @@ index c2f796b..b6a8206 100644
    refresh: [accountId: string]
    reauthorize: [account: Account]
    downloadModelCatalog: [account: Account]
+@@ -33,7 +35,7 @@ const { t } = useI18n({ useScope: 'global' })
+ </script>
+
+ <template>
+-  <div class="table-actions @max-[22rem]/table:gap-0">
++  <div class="table-actions @max-[22rem]/table:gap-0" :class="{ '@max-md/table:gap-0!': fingerprintEnabled }">
+     <ZIconButton
+       size="small"
+       :aria-label="t('accounts.editor.title')"
 @@ -117,5 +119,17 @@ const { t } = useI18n({ useScope: 'global' })
          {{ t('accounts.actions.restoreState') }}
        </ZMenuItem>
@@ -168,7 +177,7 @@ index c2f796b..b6a8206 100644
    </div>
  </template>
 diff --git a/frontend/src/views/accounts/index.vue b/frontend/src/views/accounts/index.vue
-index 4ef250a..22f8503 100644
+index 8b3f2b7..30c817d 100644
 --- a/frontend/src/views/accounts/index.vue
 +++ b/frontend/src/views/accounts/index.vue
 @@ -7,11 +7,13 @@ import { CalendarClock, ChevronDown } from '@lucide/vue'
@@ -192,8 +201,8 @@ index 4ef250a..22f8503 100644
 +import AccountFingerprintModal from './components/AccountFingerprintModal.vue'
  import AccountIdentityCell from './components/AccountIdentityCell.vue'
  import AccountOverviewCards from './components/AccountOverviewCards.vue'
- import AccountTableActions from './components/AccountTableActions.vue'
-@@ -45,6 +48,14 @@ function openConcurrency(account: Account) {
+ import AccountProxyCell from './components/AccountProxyCell.vue'
+@@ -46,6 +49,14 @@ function openConcurrency(account: Account) {
  }
 
  const createModal = useTemplateRef('createModal')
@@ -208,19 +217,23 @@ index 4ef250a..22f8503 100644
  const connectionTest = useTemplateRef('connectionTest')
  const editingAccount = shallowRef<Account>()
  const batchAccounts = shallowRef<Account[]>()
-@@ -59,6 +70,11 @@ const tableColumns = computed(() => {
+@@ -63,8 +74,14 @@ const tableColumns = computed(() => {
    const widths: Record<string, number> = tableWidth.value < 448
-     ? { expander: 32, selection: 32, actions: 104 }
+     ? { expander: controlWidth, selection: controlWidth }
      : {}
+-  if (tableWidth.value < 352)
 +  if (fingerprintTarget.value) {
 +    widths.actions = tableWidth.value < 448
-+      ? 134
-+      : 220
++      ? 152
++      : 228
++  }
++  else if (tableWidth.value < 352) {
+     widths.actions = 116
 +  }
    let available = tableWidth.value
    for (const column of columns) {
      if (column.sticky)
-@@ -319,6 +335,7 @@ const {
+@@ -330,6 +347,7 @@ const {
              <template #actions="{ row }">
                <AccountTableActions
                  :account="row"
@@ -228,7 +241,7 @@ index 4ef250a..22f8503 100644
                  :deleting="deletingAccount"
                  :downloading-catalog="downloadingCatalogAccountIds.has(row.id)"
                  :recovering="recoveringAccountIds.has(row.id)"
-@@ -332,6 +349,7 @@ const {
+@@ -343,6 +361,7 @@ const {
                  @refresh="handleRefresh"
                  @reauthorize="createModal?.reauthorize($event)"
                  @test="connectionTest?.open($event)"
@@ -236,7 +249,7 @@ index 4ef250a..22f8503 100644
                  @toggle-scheduling="handleToggleScheduling"
                />
              </template>
-@@ -362,6 +380,7 @@ const {
+@@ -373,6 +392,7 @@ const {
      <AccountSchedule v-if="showSchedule" v-model="showSchedule" @saved="refreshAccountsSilently" />
      <AccountConcurrencyModal v-model="showConcurrency" :account="concurrencyAccount" />
 

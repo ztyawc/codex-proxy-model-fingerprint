@@ -2,19 +2,22 @@
 
 import argparse
 import hashlib
+import io
 import json
 import os
+import tarfile
 import zipfile
 
-from upstream import ROOT, command, versions
+from upstream import ROOT, command, host_version, versions
 
 
 def check_assets(version, directory):
+    host = host_version()
     checksums = []
     assets = []
     for arch, cpu in (("amd64", "x86_64"), ("arm64", "aarch64")):
         package = f"ztyawc.model-fingerprint-{version}-{cpu}-unknown-linux-gnu.tar.gz"
-        bundle = f"codex-proxy-3.65.0-fingerprint-{version}-linux-{arch}.zip"
+        bundle = f"codex-proxy-{host}-fingerprint-{version}-linux-{arch}.zip"
         for filename in (package, bundle):
             path = directory / filename
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -27,7 +30,16 @@ def check_assets(version, directory):
         with zipfile.ZipFile(directory / bundle) as archive:
             if archive.read(package) != (directory / package).read_bytes():
                 raise ValueError(f"Plugin mismatch in {bundle}")
-            web = "fingerprint-web-3.65.0.tar.gz"
+            with tarfile.open(fileobj=io.BytesIO(archive.read(package)), mode="r:gz") as plugin:
+                manifest = json.load(plugin.extractfile("plugin.json"))
+                if manifest["version"] != version or manifest["engines"]["codex-proxy-rs"] != "=" + host:
+                    raise ValueError(f"Unexpected version in {package}")
+            web = f"fingerprint-web-{host}.tar.gz"
+            if not archive.read("install-web.sh"):
+                raise ValueError("Missing web installer")
+            with tarfile.open(fileobj=io.BytesIO(archive.read(web)), mode="r:gz") as panel:
+                panel.getmember(f"fingerprint-web-{host}/index.html")
+                panel.getmember(f"compose.fingerprint-{host}.yaml")
             web_sha = hashlib.sha256(archive.read(web)).hexdigest()
             if archive.read(web + ".sha256").decode().strip() != f"{web_sha}  {web}":
                 raise ValueError(f"Bad web archive in {bundle}")
@@ -82,10 +94,10 @@ if __name__ == "__main__":
     assets = check_assets(version, ROOT / "dist")
     notes = ROOT / "release-notes.md"
     notes.write_text(
-        f"适用 Codex Proxy RS 3.65.0。检测 SDK lmfpd {sdk}，指纹库 lmfpd-data {data}。\n\n"
-        "已有「检测指纹」按钮时，直接上传与服务器架构对应的插件 .tar.gz 包。"
+        f"适用 Codex Proxy RS {host_version()}。检测 SDK lmfpd {sdk}，指纹库 lmfpd-data {data}。\n\n"
+        "首次安装或从其他 CPR 版本升级，请下载完整 ZIP，按 INSTALL.md 安装配套管理端和插件。"
         "ARM64 选择 aarch64，AMD64 选择 x86_64。\n\n"
-        "首次安装请下载完整 ZIP，按包内 INSTALL.md 安装插件及配套管理端。"
+        "如果已经挂载同一 CPR 版本的指纹管理端，只需更新插件 .tar.gz 并确认启用。"
         "可使用 checksums.txt 校验下载文件。\n"
     )
     print(notes.read_text())
