@@ -1,14 +1,14 @@
-# Codex Proxy RS 3.67.0 模型指纹检测
+# Codex Proxy RS 3.68.1 模型指纹检测
 
 适用于官方 Linux Docker Compose 部署，站点根路径为 `/`，网关服务名为 `codex-proxy-rs`。从 [Releases](https://github.com/ztyawc/codex-proxy-model-fingerprint/releases) 下载服务器架构对应的完整 ZIP 并解压。ARM64 用 `linux-arm64.zip`，AMD64 用 `linux-amd64.zip`。
 
 ## 从旧版 CPR 升级
 
-**网关已升到 3.67.0 时，需要同时更新配套管理端和插件。** 旧版插件可能因兼容性提示停止运行。不要强制启动旧版，也不要重新加载原来固定 3.65.0 镜像的 `compose.fingerprint.yaml`。
+**网关已升到 3.68.1 时，需要同时更新配套管理端和插件。** 旧版插件可能因版本限制被停用。不要强制启动旧版，也不要加载旧的 `compose.fingerprint.yaml` 或 `compose.fingerprint-3.67.0.yaml`，这两份配置都固定了旧版网关镜像。
 
-1. 按下方「挂载管理端」在服务器上切换页面。保留旧版目录及挂载配置，安装脚本使用新的文件名。
+1. 按下方「挂载管理端」在服务器上切换页面。保留旧版页面目录和挂载配置。新版脚本会使用单独的 3.68.1 目录和配置文件。
 2. 强制刷新浏览器，进入「插件 → 插件管理 → 模型指纹检测 → 手动安装版本」。上传 ZIP 里的 `ztyawc.model-fingerprint-<版本号>-aarch64-unknown-linux-gnu.tar.gz`，AMD64 选择带 `x86_64` 的文件。不要解压这个插件包。
-3. 核对同名 `.sha256` 后确认安装并切换版本。若「当前版本」仍是旧版，打开「版本」切换到新版本。**若配置仍是停用状态，点「启用」。** 无需删除旧插件。已挂载 3.67.0 配套管理端后，后续同一 CPR 版本的插件更新只做第 2、3 步。
+3. 核对同名 `.sha256` 后确认安装并切换版本。若「当前版本」仍是旧版，打开「版本」切换到新版本。**若配置仍是停用状态，点「启用」。** 切换时保留原有并发设置，无需卸载旧插件。已挂载 3.68.1 配套管理端后，后续同一 CPR 版本的插件更新只做第 2、3 步。
 
 ## 首次安装
 
@@ -19,20 +19,20 @@
 将以下三个文件上传至 VPS 的 CPR 部署目录，即包含 `compose.yaml` 和 `config.yaml` 的目录。示例使用 `/opt/codex-proxy-rs/deploy/`。
 
 - `install-web.sh`
-- `fingerprint-web-3.67.0.tar.gz`
-- `fingerprint-web-3.67.0.tar.gz.sha256`
+- `fingerprint-web-3.68.1.tar.gz`
+- `fingerprint-web-3.68.1.tar.gz.sha256`
 
-请先保存部署配置，确认当前运行的 CPR 是 3.67.0。脚本会检查版本、校验压缩包，并在本地缺少指定镜像时拉取官方 3.67.0 镜像。它会用现有 `compose.yaml` 和新版挂载配置重建网关容器，可能短暂中断请求。数据库和 Redis 容器保持运行。若有其他自定义 Compose 叠加文件，请将这些文件一并加入脚本的 Compose 参数，保留自定义配置。
+请先保存部署配置，确认当前运行的 CPR 是 3.68.1。脚本会检查版本、校验压缩包，并在本地缺少指定镜像时拉取官方 3.68.1 镜像。它会用现有 `compose.yaml` 和新版挂载配置重建网关容器，可能短暂中断请求。数据库和 Redis 容器保持运行。若有其他自定义 Compose 叠加文件，请将这些文件一并加入脚本的 Compose 参数，保留自定义配置。
 
 ```bash
 cd /opt/codex-proxy-rs/deploy
 bash install-web.sh
 ```
 
-脚本从 `./fingerprint-web-3.67.0` 只读挂载到 `/app/web/dist`。重试时可复用内容完全一致的文件，遇到同名不同内容会停止。以后用 Compose 重建当前版本时，保留这两个参数以继续显示检测按钮。
+脚本从 `./fingerprint-web-3.68.1` 只读挂载到 `/app/web/dist`。重试时可复用内容完全一致的文件，遇到同名不同内容会停止。以后用 Compose 重建当前版本时，保留这两个参数以继续显示检测按钮。
 
 ```bash
-docker compose -f compose.yaml -f compose.fingerprint-3.67.0.yaml up -d --no-deps --no-build --wait codex-proxy-rs
+docker compose -f compose.yaml -f compose.fingerprint-3.68.1.yaml up -d --no-deps --no-build --wait codex-proxy-rs
 ```
 
 ## 验证
@@ -45,14 +45,16 @@ docker compose -f compose.yaml -f compose.fingerprint-3.67.0.yaml up -d --no-dep
 
 ## 恢复原版管理端
 
-停用指纹插件并强制刷新即可隐藏按钮。若需要撤回静态挂载，仍处于 3.67.0 时在同一目录执行以下命令。此操作会短暂重建网关。若网关已经无法启动，可直接使用第二组命令恢复原版页面。
+停用指纹插件并强制刷新即可隐藏按钮。若需要撤回静态挂载，仍处于 3.68.1 时在同一目录执行以下命令。此操作会短暂重建网关，恢复同版本官方管理端，网关仍为 3.68.1。
 
 ```bash
 bash install-web.sh --rollback
 ```
 
+若网关已经无法启动且本地仍有官方 3.68.1 镜像，可直接执行以下命令撤回挂载。
+
 ```bash
-CPR_IMAGE=ghcr.io/zyycn/codex-proxy-rs:3.67.0 docker compose -f compose.yaml up -d \
+CPR_IMAGE=ghcr.io/zyycn/codex-proxy-rs:3.68.1 docker compose -f compose.yaml up -d \
   --no-deps --no-build --pull never --wait --wait-timeout 180 codex-proxy-rs
 ```
 

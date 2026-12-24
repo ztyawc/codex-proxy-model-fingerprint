@@ -19,6 +19,11 @@ repo=${CPR_SOURCE:-"$build/cpr"}
 if [[ -z ${CPR_SOURCE:-} ]]; then
   git clone --depth 1 --branch "v$host" https://github.com/zyycn/codex-proxy-rs.git "$repo"
 fi
+# 校验 SDK 所在的宿主版本，避免用旧版源码构建新版本的管理端
+if ! git -C "$repo" show "$revision:release/version.yaml" | grep -Fx "version: $host" >/dev/null; then
+    echo "SDK 提交 $revision 与目标 CPR $host 不一致或不可用" >&2
+    exit 1
+fi
 # 仅取指定提交，忽略现有工作区的本地改动
 git -C "$repo" archive "$revision" frontend | tar -x -C "$build"
 git -C "$build" apply "$plugin/host/v$host.patch"

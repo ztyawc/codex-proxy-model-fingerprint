@@ -1,9 +1,9 @@
 services:
   codex-proxy-rs:
-    image: ghcr.io/zyycn/codex-proxy-rs:3.67.0
+    image: ghcr.io/zyycn/codex-proxy-rs:3.68.1
     volumes:
       - type: bind
-        source: ./fingerprint-web-3.67.0
+        source: ./fingerprint-web-3.68.1
         target: /app/web/dist
         read_only: true
         bind:

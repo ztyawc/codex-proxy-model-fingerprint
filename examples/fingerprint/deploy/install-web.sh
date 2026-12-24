@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 从现有部署目录执行，仅切换管理端挂载，不覆盖旧版本文件。
 set -euo pipefail
-host=3.67.0
+host=3.68.1
 service=codex-proxy-rs
 image=ghcr.io/zyycn/codex-proxy-rs:$host
 web=fingerprint-web-$host

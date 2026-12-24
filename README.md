@@ -1,6 +1,6 @@
 # Codex Proxy 模型指纹检测
 
-在 [Codex Proxy RS 3.67.0](https://github.com/zyycn/codex-proxy-rs/tree/v3.67.0) 的「账号管理」页面，点击目标账号「更多」右侧的「检测指纹」，选择模型和计费密钥，即可查看与参考库中模型的匹配程度。
+在 [Codex Proxy RS 3.68.1](https://github.com/zyycn/codex-proxy-rs/tree/v3.68.1) 的「账号管理」页面，点击目标账号「更多」右侧的「检测指纹」，选择模型和计费密钥，即可查看与参考库中模型的匹配程度。
 
 插件默认并发采集三份样本，始终使用选中的账号和模型。可以在插件设置里把「采样并发数」调为 2 或 1。每轮检测会消耗所选密钥的额度。指纹在本机比对，结果仅供参考，无法证明模型身份或衡量推理能力。
 
@@ -33,9 +33,11 @@ USE_ZIG=1 bash scripts/package-fingerprint x86_64-unknown-linux-gnu
 
 这些命令使用 `cargo-zigbuild` 和 Zig。构建产物与 SHA-256 校验文件会写入 `dist/`。
 
-- **首次安装**请按 [Docker 部署步骤](examples/fingerprint/deploy/INSTALL.md#首次安装)上传插件并挂载配套管理端。管理端补丁只适用于 3.67.0。
-- **从 CPR 3.65.0 升到 3.67.0** 请下载对应架构的完整 ZIP，按[跨版本升级步骤](examples/fingerprint/deploy/INSTALL.md#从旧版-cpr-升级)重新挂载页面并切换插件版本。仅更新插件不能在原版页面上添加按钮。
-- **管理端已经适配 CPR 3.67.0** 时，在插件管理里上传新版插件包、切换版本并确认已启用即可。仍使用 CPR 3.65.0 时请保留 [v0.2.2](https://github.com/ztyawc/codex-proxy-model-fingerprint/releases/tag/v0.2.2)。
+- **首次安装**请按 [Docker 部署步骤](examples/fingerprint/deploy/INSTALL.md#首次安装)上传插件并挂载配套管理端。管理端补丁只适用于 3.68.1。
+- **从旧版 CPR 升到 3.68.1** 请下载对应架构的完整 ZIP，按[跨版本升级步骤](examples/fingerprint/deploy/INSTALL.md#从旧版-cpr-升级)重新挂载页面并切换插件版本。仅更新插件无法在原版页面上添加按钮。
+- **已挂载 3.68.1 配套管理端** 时，在插件管理里上传新版插件包、切换版本并确认已启用即可。
+
+仍使用 CPR 3.67.0 时请保留 [v0.3.2](https://github.com/ztyawc/codex-proxy-model-fingerprint/releases/tag/v0.3.2)，CPR 3.65.0 对应 [v0.2.2](https://github.com/ztyawc/codex-proxy-model-fingerprint/releases/tag/v0.2.2)。
 
 ## 源码
 

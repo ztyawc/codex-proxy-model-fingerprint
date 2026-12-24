@@ -1,13 +1,13 @@
 [package]
 name = "codex-proxy-model-fingerprint"
-version = "0.3.2"
+version = "0.4.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
 
 [dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
-gateway-plugin-sdk = { git = "https://github.com/zyycn/codex-proxy-rs.git", rev = "886aff35b546ec9e4a405ce9611882ebeb0b2c40", features = ["io"] }
+gateway-plugin-sdk = { git = "https://github.com/zyycn/codex-proxy-rs.git", rev = "4ed77ee960b99739f518828bd6711b55433b15f8", features = ["io"] }
 lmfpd = "=0.4.0"
 ruzstd = "0.9"
 serde = { version = "1", features = ["derive"] }

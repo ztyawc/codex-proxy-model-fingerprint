@@ -93,7 +93,7 @@ jobs:
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends cmake python3 zip unzip pkg-config libssl-dev
-          npm install --global pnpm@12.6.0
+          npm install --global pnpm@12.30.1
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           rustup component add rustfmt clippy
           rustc -vV | grep -Fx "host: $TARGET"
