@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "codex-proxy-model-fingerprint"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "futures-util",
  "gateway-plugin-sdk",
@@ -199,7 +199,7 @@ dependencies = [
 [[package]]
 name = "gateway-plugin-sdk"
 version = "0.1.0"
-source = "git+https://github.com/zyycn/codex-proxy-rs.git?rev=4ed77ee960b99739f518828bd6711b55433b15f8#4ed77ee960b99739f518828bd6711b55433b15f8"
+source = "git+https://github.com/zyycn/codex-proxy-rs.git?rev=3f2c02fc5a213060ff8fb18527b1d1242b3cde1c#3f2c02fc5a213060ff8fb18527b1d1242b3cde1c"
 dependencies = [
  "base64",
  "semver",

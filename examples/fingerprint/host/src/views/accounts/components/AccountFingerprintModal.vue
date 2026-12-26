@@ -7,9 +7,9 @@ import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getAccountModels, refreshAccountModels } from '@/api'
 import { detectFingerprint } from '@/api/modules/accounts/fingerprint'
+import AccountIdentityCell from '@/components/account-identity-cell/index.vue'
 import { useApiKeyCatalog } from '@/composables/useApiKeyCatalog'
 import { useRequestState } from '@/composables/useRequestState'
-import AccountIdentityCell from './AccountIdentityCell.vue'
 
 const props = defineProps<{ target: PluginManagementTarget }>()
 const emit = defineEmits<{ refreshed: [] }>()
