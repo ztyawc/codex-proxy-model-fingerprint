@@ -1,4 +1,6 @@
 import hashlib
+import io
+import tarfile
 import json
 from pathlib import Path
 import sys
@@ -67,12 +69,40 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "checksum"):
                 publish.check_assets("0.2.8", path.parent)
 
-    def test_account_panel_and_installer_target_the_plugin_host(self):
-        host = upstream.host_version()
-        folder = upstream.PLUGIN
-        self.assertTrue((folder / "host" / f"v{host}.patch").is_file())
-        compose = (folder / "deploy/compose.fingerprint.yaml").read_text()
-        self.assertIn(f"image: ghcr.io/zyycn/codex-proxy-rs:{host}\n", compose)
-        self.assertIn(f"source: ./fingerprint-web-{host}\n", compose)
-        installer = (folder / "deploy/install-web.sh").read_text()
-        self.assertIn(f"\nhost={host}\n", installer)
+    def test_standalone_archive_requires_matching_page_and_platform(self):
+        author = json.loads(upstream.MANIFEST.read_text())
+        payloads = {
+            "bin/plugin": b"test",
+            "web/index.html": b'<script defer src="./app.js"></script><link href="./app.css">',
+            "web/app.js": b"test js",
+            "web/app.css": b"test css",
+        }
+        manifest = {
+            **author,
+            "package": {
+                "files": {name: hashlib.sha256(blob).hexdigest() for name, blob in payloads.items()},
+                "target": {"os": "linux", "architecture": "aarch64"},
+                "protocolVersion": 9,
+            },
+        }
+
+        def check(cpu):
+            buf = io.BytesIO()
+            with tarfile.open(fileobj=buf, mode="w") as tar:
+                for name, blob in {**payloads, "plugin.json": json.dumps(manifest).encode()}.items():
+                    info = tarfile.TarInfo(name)
+                    info.size = len(blob)
+                    tar.addfile(info, io.BytesIO(blob))
+            buf.seek(0)
+            with tarfile.open(fileobj=buf) as tar:
+                publish.check_plugin(tar, author, author["version"], cpu)
+
+        check("aarch64")
+        with self.assertRaisesRegex(ValueError, "platform"):
+            check("x86_64")
+        payloads["web/app.js"] = b"changed"
+        with self.assertRaisesRegex(ValueError, "app.js"):
+            check("aarch64")
+        del manifest["package"]["files"]["web/app.js"]
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            check("aarch64")

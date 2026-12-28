@@ -104,7 +104,7 @@ jobs:
           cargo fmt --check
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
-      - name: Build the plugin, web panel and bundle
+      - name: Build the standalone plugin with its management page
         run: bash scripts/package-fingerprint "$TARGET"
       - name: Test the exact binary from the installable archive
         run: |

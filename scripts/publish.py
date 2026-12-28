@@ -8,16 +8,37 @@ import os
 import tarfile
 import zipfile
 
-from upstream import ROOT, command, host_version, versions
+from upstream import MANIFEST, ROOT, command, versions
+
+
+def check_plugin(plugin, author, version, cpu):
+    manifest = json.load(plugin.extractfile("plugin.json"))
+    if manifest["version"] != version or any(
+            manifest[key] != author[key] for key in ("publisher", "name", "engines", "resources")):
+        raise ValueError("Unexpected plugin manifest")
+    package = manifest["package"]
+    if package["target"] != {"os": "linux", "architecture": cpu} or package["protocolVersion"] != 9:
+        raise ValueError("Unexpected platform or plugin protocol")
+    if set(manifest["contributes"]) != {"management"} or manifest["contributes"]["management"]["version"] != 2:
+        raise ValueError("Unexpected plugin capabilities")
+    files = {author["main"], "web/index.html", "web/app.js", "web/app.css"}
+    if set(package["files"]) != files or manifest["main"] != author["main"]:
+        raise ValueError("Missing standalone plugin resources")
+    for name in files:
+        blob = plugin.extractfile(name).read()
+        if not blob or hashlib.sha256(blob).hexdigest() != package["files"][name]:
+            raise ValueError(f"Bad plugin resource: {name}")
+        if name == "web/index.html" and (b"./app.js" not in blob or b"./app.css" not in blob or b'type="module"' in blob):
+            raise ValueError("Invalid standalone page entry")
 
 
 def check_assets(version, directory):
-    host = host_version()
+    author = json.loads(MANIFEST.read_text())
     checksums = []
     assets = []
     for arch, cpu in (("amd64", "x86_64"), ("arm64", "aarch64")):
         package = f"ztyawc.model-fingerprint-{version}-{cpu}-unknown-linux-gnu.tar.gz"
-        bundle = f"codex-proxy-{host}-fingerprint-{version}-linux-{arch}.zip"
+        bundle = f"fingerprint-{version}-linux-{arch}.zip"
         for filename in (package, bundle):
             path = directory / filename
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -30,19 +51,12 @@ def check_assets(version, directory):
         with zipfile.ZipFile(directory / bundle) as archive:
             if archive.read(package) != (directory / package).read_bytes():
                 raise ValueError(f"Plugin mismatch in {bundle}")
+            if archive.read(package + ".sha256") != (directory / (package + ".sha256")).read_bytes():
+                raise ValueError(f"Plugin checksum mismatch in {bundle}")
+            if set(archive.namelist()) != {package, package + ".sha256", "INSTALL.md", "LICENSE", "LICENSE-lmfpd-data"}:
+                raise ValueError(f"Unexpected bundle contents in {bundle}")
             with tarfile.open(fileobj=io.BytesIO(archive.read(package)), mode="r:gz") as plugin:
-                manifest = json.load(plugin.extractfile("plugin.json"))
-                if manifest["version"] != version or manifest["engines"]["codex-proxy-rs"] != "=" + host:
-                    raise ValueError(f"Unexpected version in {package}")
-            web = f"fingerprint-web-{host}.tar.gz"
-            if not archive.read("install-web.sh"):
-                raise ValueError("Missing web installer")
-            with tarfile.open(fileobj=io.BytesIO(archive.read(web)), mode="r:gz") as panel:
-                panel.getmember(f"fingerprint-web-{host}/index.html")
-                panel.getmember(f"compose.fingerprint-{host}.yaml")
-            web_sha = hashlib.sha256(archive.read(web)).hexdigest()
-            if archive.read(web + ".sha256").decode().strip() != f"{web_sha}  {web}":
-                raise ValueError(f"Bad web archive in {bundle}")
+                check_plugin(plugin, author, version, cpu)
     manifest = directory / "checksums.txt"
     manifest.write_text("\n".join(checksums) + "\n")
     return [*assets, manifest]
@@ -94,11 +108,9 @@ if __name__ == "__main__":
     assets = check_assets(version, ROOT / "dist")
     notes = ROOT / "release-notes.md"
     notes.write_text(
-        f"适用 Codex Proxy RS {host_version()}。检测 SDK lmfpd {sdk}，指纹库 lmfpd-data {data}。\n\n"
-        "首次安装或从其他 CPR 版本升级，请下载完整 ZIP，按 INSTALL.md 安装配套管理端和插件。"
-        "ARM64 选择 aarch64，AMD64 选择 x86_64。\n\n"
-        "如果已经挂载同一 CPR 版本的指纹管理端，只需更新插件 .tar.gz 并确认启用。"
-        "可使用 checksums.txt 校验下载文件。\n"
+        f"独立插件，要求 CPR 3.70.0 起的 3.x、插件协议 9 和管理能力 v2。检测 SDK lmfpd {sdk}，指纹库 lmfpd-data {data}。\n\n"
+        "上传与服务器架构一致的 .tar.gz 到插件管理，切换版本并确认启用。ARM64 选择 aarch64，AMD64 选择 x86_64。"
+        "从「插件 → 模型指纹检测」打开，无需挂载管理端。旧版挂载的移除步骤见 ZIP 中的 INSTALL.md。\n"
     )
     print(notes.read_text())
     if args.publish:

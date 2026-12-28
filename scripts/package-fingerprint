@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 构建单个平台的指纹插件和与宿主版本一致的管理端
+# 将独立页面和插件进程打入同一个安装包
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -13,26 +13,18 @@ case "$target" in
   x86_64-unknown-linux-gnu) arch=amd64 ;;
   *) echo "支持的目标为 aarch64-unknown-linux-gnu 和 x86_64-unknown-linux-gnu" >&2; exit 1 ;;
 esac
-host=$(python3 -c 'import sys;sys.path.insert(0, "scripts");from upstream import host_version;print(host_version())')
-revision=$(python3 -c 'import tomllib;print(tomllib.load(open("examples/fingerprint/backend/Cargo.toml","rb"))["dependencies"]["gateway-plugin-sdk"]["rev"])')
-repo=${CPR_SOURCE:-"$build/cpr"}
-if [[ -z ${CPR_SOURCE:-} ]]; then
-  git clone --depth 1 --branch "v$host" https://github.com/zyycn/codex-proxy-rs.git "$repo"
-fi
-# 校验 SDK 所在的宿主版本，避免用旧版源码构建新版本的管理端
-if ! git -C "$repo" show "$revision:release/version.yaml" | grep -Fx "version: $host" >/dev/null; then
-    echo "SDK 提交 $revision 与目标 CPR $host 不一致或不可用" >&2
-    exit 1
-fi
-# 仅取指定提交，忽略现有工作区的本地改动
-git -C "$repo" archive "$revision" frontend | tar -x -C "$build"
-git -C "$build" apply "$plugin/host/v$host.patch"
-cp -R "$plugin/host/src/." "$build/frontend/src/"
-pnpm --dir "$build/frontend" install --frozen-lockfile
-CPR_WEB_BASE_PATH=/ pnpm --dir "$build/frontend" build
+pnpm --dir "$plugin/frontend" install --frozen-lockfile
+pnpm --dir "$plugin/frontend" lint
+pnpm --dir "$plugin/frontend" build
 
 cli=${PLUGIN_CLI:-cpr-plugin}
 if ! command -v "$cli" >/dev/null; then
+  revision=$(python3 -c 'import tomllib;print(tomllib.load(open("examples/fingerprint/backend/Cargo.toml","rb"))["dependencies"]["gateway-plugin-sdk"]["rev"])')
+  repo=${CPR_SOURCE:-"$build/cpr"}
+  if [[ -z ${CPR_SOURCE:-} ]]; then
+    git init -q "$repo"
+    git -C "$repo" fetch --depth 1 https://github.com/zyycn/codex-proxy-rs.git "$revision"
+  fi
   git -C "$repo" archive "$revision" backend release | tar -x -C "$build"
   cargo build --manifest-path "$build/backend/Cargo.toml" --locked \
     --target-dir "$build/cli" -p codex-proxy-plugin-cli
@@ -45,25 +37,17 @@ else
   cargo build "${args[@]}" --target "$target"
 fi
 mkdir -p dist
-"$cli" package --manifest "$plugin/plugin.json" --target "$target" \
+"$cli" package --manifest "$plugin/plugin.json" --target "$target" --resource-map web=frontend/dist \
   --binary "$plugin/backend/target/$target/release/codex-proxy-model-fingerprint" --output-dir dist
 
 version=$(node -p 'require("./examples/fingerprint/plugin.json").version')
 package="ztyawc.model-fingerprint-$version-$target.tar.gz"
-webdir=fingerprint-web-$host
-overlay=compose.fingerprint-$host.yaml
-web=$webdir.tar.gz
-mv "$build/frontend/dist" "$build/$webdir"
-cp "$plugin/deploy/compose.fingerprint.yaml" "$build/$overlay"
-chmod -R a+rX "$build/$webdir"
-tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "dist/$web" -C "$build" "$webdir" "$overlay"
-bundle="codex-proxy-$host-fingerprint-$version-linux-$arch.zip"
+bundle="fingerprint-$version-linux-$arch.zip"
 (
   cd dist
-  sha256sum "$web" > "$web.sha256"
-  sha256sum -c "$package.sha256" "$web.sha256"
-  zip -qj "$build/$bundle" "$web" "$web.sha256" "$package" "$package.sha256" \
-    "$plugin/deploy/INSTALL.md" "$plugin/deploy/install-web.sh" "$plugin/LICENSE-lmfpd-data" "$root/LICENSE"
+  sha256sum -c "$package.sha256"
+  zip -qj "$build/$bundle" "$package" "$package.sha256" \
+    "$plugin/deploy/INSTALL.md" "$plugin/LICENSE-lmfpd-data" "$root/LICENSE"
   mv "$build/$bundle" .
   sha256sum "$bundle" | tee "$bundle.sha256"
 )

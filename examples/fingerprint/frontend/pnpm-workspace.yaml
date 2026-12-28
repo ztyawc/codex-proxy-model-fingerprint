@@ -1,0 +1,5 @@
+autoInstallPeers: false
+
+allowBuilds:
+  '@codex-proxy/ui@git+https://github.com/zyycn/codex-proxy-ui.git': true
+  esbuild@0.25.12: true

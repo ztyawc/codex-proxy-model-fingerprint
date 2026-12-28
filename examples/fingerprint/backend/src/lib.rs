@@ -1,12 +1,14 @@
-//! 按轮次并发采样，与已部署的三步管理端兼容
+//! 注册独立管理页面、目录查询与三步并发采样
 
+mod catalog;
 pub mod detection;
 pub mod sampling;
 
 use futures_util::future::try_join_all;
 use gateway_plugin_sdk::{
     call::management::{
-        ManagementRegistration, ManagementRequest, ManagementResponse, ManagementRoute,
+        ManagementPage, ManagementRegistration, ManagementRequest, ManagementResource,
+        ManagementResponse, ManagementRoute,
     },
     client::{ComposedPlugin, HostClient, PluginBuilder, TypedCall, TypedReply},
 };
@@ -161,16 +163,19 @@ impl Rounds {
         Ok(())
     }
 
-    async fn sample(
+    async fn handle(
         self: Arc<Self>,
         detector: Arc<Detector>,
         call: TypedCall<ManagementRequest>,
     ) -> Result<Value, Failure> {
         if call.request.method != "POST"
-            || call.request.path != ROUTE
+            || call.request.content_type.as_deref() != Some(JSON)
             || !call.request.query.is_empty()
         {
             return Err(Failure::Invalid);
+        }
+        if call.request.path != ROUTE {
+            return catalog::query(&call.host, &call.request.path, &call.payload).await;
         }
         let mut round = self.take(Probe::parse(&call.payload)?)?;
         tokio::select! {
@@ -178,7 +183,7 @@ impl Rounds {
             _ = call.cancellation.cancelled() => return Err(Failure::Timeout),
             result = round.collect(&call.host) => result?,
         }
-        // 旧管理端只在第三步接收报告，已预取的样本不再调用模型
+        // 第三步返回报告，已预取的样本不再调用模型
         round.step += 1;
         if round.step < COUNT {
             let token = round.samples[round.step - 1].challenge.id.clone();
@@ -207,14 +212,29 @@ pub fn plugin(configuration: &Value) -> Result<ComposedPlugin, Box<dyn std::erro
     let detector = Arc::new(detection::load()?);
     let rounds = Arc::new(Rounds::new(settings.parallelism));
     let registration = ManagementRegistration {
-        routes: vec![ManagementRoute {
-            method: "POST".into(),
-            path: ROUTE.into(),
-            request_content_types: vec![JSON.into()],
-            response_content_types: vec![JSON.into()],
+        routes: [ROUTE, catalog::ACCOUNTS, catalog::KEYS, catalog::MODELS]
+            .into_iter()
+            .map(|path| ManagementRoute {
+                method: "POST".into(),
+                path: path.into(),
+                request_content_types: vec![JSON.into()],
+                response_content_types: vec![JSON.into()],
+            })
+            .collect(),
+        resources: ["web/index.html", "web/app.js", "web/app.css"]
+            .into_iter()
+            .map(|path| ManagementResource {
+                path: path.into(),
+                public: false,
+            })
+            .collect(),
+        pages: vec![ManagementPage {
+            id: "fingerprint".into(),
+            title: "模型指纹检测".into(),
+            description: Some("选定账号和模型，在本机比对指纹".into()),
+            entry: "web/index.html".into(),
+            icon: None,
         }],
-        resources: vec![],
-        pages: vec![],
         callbacks: vec![],
     };
     Ok(PluginBuilder::from_json(MANIFEST)?
@@ -222,7 +242,7 @@ pub fn plugin(configuration: &Value) -> Result<ComposedPlugin, Box<dyn std::erro
             let rounds = rounds.clone();
             let detector = detector.clone();
             async move {
-                let (status, result) = match rounds.sample(detector, call).await {
+                let (status, result) = match rounds.handle(detector, call).await {
                     Ok(value) => (200, value),
                     Err(error) => {
                         let status = match error {

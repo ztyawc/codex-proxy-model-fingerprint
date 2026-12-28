@@ -90,6 +90,10 @@ impl Host {
     }
 
     async fn probe(&mut self, body: &Value) -> (u64, Value) {
+        self.route("model-fingerprint/v1/sample", body).await
+    }
+
+    async fn route(&mut self, path: &str, body: &Value) -> (u64, Value) {
         let id = self.id;
         self.id += 2;
         self.send(Frame {
@@ -102,7 +106,7 @@ impl Host {
                     resource_scope_id: "test".into(), request_id: None, attempt_id: None,
                     account_id: None, credential_revision: None,
                 },
-                params: json!({"method":"POST","path":"model-fingerprint/v1/sample","query":"","content_type":"application/json"}),
+                params: json!({"method":"POST","path":path,"query":"","content_type":"application/json"}),
             },
             payload: body.to_string().into_bytes(),
         }).await;
@@ -314,5 +318,27 @@ async fn capacity_failures_do_not_trigger_blind_retries() {
 fn invalid_parallelism_is_rejected() {
     for width in [json!(0), json!(4), json!("3"), json!(1.5), json!(null)] {
         assert!(codex_proxy_model_fingerprint::plugin(&json!({"parallelism":width})).is_err());
+    }
+}
+
+#[tokio::test]
+async fn invalid_directory_requests_never_dispatch_to_the_host() {
+    let mut host = Host::start(json!({})).await;
+    for (route, data) in [
+        ("accounts", json!({"page":0})),
+        ("accounts", json!({"page":1,"url":"unused"})),
+        ("keys", json!({"limit":1000})),
+        ("models", json!({"accountId":"","refresh":true})),
+        (
+            "models",
+            json!({"accountId":"a","refresh":true,"provider":"unused"}),
+        ),
+        ("unknown", json!({})),
+    ] {
+        let path = format!("model-fingerprint/v1/{route}");
+        assert_eq!(
+            host.route(&path, &data).await,
+            (400, json!({"error":"invalid"}))
+        );
     }
 }

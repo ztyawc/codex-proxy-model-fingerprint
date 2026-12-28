@@ -1,0 +1,36 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import '@codex-proxy/ui/tailwind.css';
+@import 'tailwindcss/utilities.css' layer(utilities) source('../');
+
+html,
+body,
+#app {
+  height: auto;
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  background: transparent;
+}
+
+#app {
+  min-height: inherit;
+}
+
+.panel {
+  /* 窄屏为 CPR 左侧悬浮菜单留出操作空间 */
+  @apply grid min-w-0 grid-cols-1 gap-4 rounded-z-card bg-z-bg-container p-4 shadow-z-tertiary max-sm:pl-12 sm:gap-5 sm:p-6;
+}
+
+.field {
+  @apply grid min-w-0 grid-cols-1 gap-2 font-emphasis;
+}
+
+.panel h2 {
+  @apply m-0 flex items-center gap-2 text-z-lg font-heavy;
+}
+
+.panel h2 svg {
+  @apply size-5 text-z-link;
+}

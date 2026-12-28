@@ -164,7 +164,7 @@ fn concurrency_refusal(fault: &PluginFault) -> bool {
 }
 
 // 不把上游错误正文、鉴权信息或原始回答返回给浏览器
-fn host_error(error: PluginFault) -> Failure {
+pub(crate) fn host_error(error: PluginFault) -> Failure {
     match error.code {
         ErrorCode::PermissionDenied => Failure::Access,
         ErrorCode::Capacity => Failure::Busy,
